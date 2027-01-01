@@ -5,7 +5,8 @@ Rendu WebGL2 et audio 100 % procéduraux : polices, circuit, voitures, sons et m
 
 ## Lancer le jeu
 
-- **Le plus simple** : double-cliquer sur `index.html` (fonctionne aussi en `file://`, testé).
+- **En ligne (GitHub Pages)** : https://herveheritier.github.io/apexRush/ — déployé automatiquement par GitHub Actions à chaque push sur `main` (workflow `.github/workflows/deploy.yml`).
+- **Le plus simple en local** : double-cliquer sur `index.html` (fonctionne aussi en `file://`, testé).
 - **Ou avec un serveur local** (recommandé si un navigateur limite `file://`) :
 
 ```bash
@@ -71,6 +72,12 @@ js/main.js          démarrage, chargement des ressources, exposition de déboga
 ```
 
 Scripts classiques (pas de modules ES), aucune dépendance, aucun appel réseau : tout est local et procédural.
+
+## Déploiement GitHub Pages
+
+Le workflow `.github/workflows/deploy.yml` fait le build (vérification `node --check` des scripts, copie de `index.html`, `css/` et `js/` dans `_site/`) puis déploie sur GitHub Pages à chaque push sur `main`. Il peut aussi être lancé à la main (onglet Actions → « Deploy to GitHub Pages » → Run workflow).
+
+Prérequis unique dans le dépôt : Settings → Pages → Source = **GitHub Actions**.
 
 ## Vérifications effectuées
 
