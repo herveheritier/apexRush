@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1018">
+  <title>APEX RUSH — Course GT 3D</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="gl" aria-label="Scène de course 3D"></canvas>
+    <div id="grade" aria-hidden="true"></div>
+
+    <!-- ===================== HUD ===================== -->
+    <div id="hud" class="hidden" aria-hidden="true">
+      <div class="hud-top">
+        <div class="hud-card">
+          <span class="hud-label">POSITION</span>
+          <div class="hud-big"><b id="hud-pos">1</b><small id="hud-pos-total">/ 6</small></div>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">TOUR</span>
+          <div class="hud-big"><b id="hud-lap">1</b><small id="hud-lap-total">/ 3</small></div>
+        </div>
+        <div class="hud-times">
+          <span class="hud-label">TEMPS AU TOUR</span>
+          <b id="hud-time" class="hud-time">0:00.000</b>
+          <div class="hud-subtimes">
+            <span>DERNIER <b id="hud-last">–:––.–––</b></span>
+            <span>MEILLEUR <b id="hud-best">–:––.–––</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div id="hud-msg" class="hud-msg"></div>
+      <div id="hud-lapflash" class="hud-lapflash"></div>
+
+      <div class="hud-left">
+        <div class="minimap-wrap"><canvas id="minimap" width="420" height="420"></canvas></div>
+        <div class="hud-chips">
+          <span class="chip" id="chip-abs">ABS</span>
+          <span class="chip" id="chip-tc">TC</span>
+          <span class="chip" id="chip-aids">AIDES</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <canvas id="tacho" width="300" height="300"></canvas>
+      </div>
+
+      <div id="hud-warn" class="hud-warn hidden">CONTRE-SENS</div>
+      <div id="hud-off" class="hud-off hidden">HORS PISTE</div>
+
+      <div class="hud-hints" id="hud-hints">
+        <span><kbd>LT</kbd> Freiner</span>
+        <span><kbd>RT</kbd> Accélérer</span>
+        <span><kbd>X</kbd>/<kbd>B</kbd> Rapports</span>
+        <span><kbd>Y</kbd> Caméra</span>
+        <span><kbd>LB</kbd> Réinitialiser</span>
+        <span><kbd>START</kbd> Pause</span>
+      </div>
+    </div>
+
+    <!-- ===================== MENU ===================== -->
+    <section id="menu" class="screen active" aria-label="Menu principal">
+      <div class="menu-wrap">
+        <header class="brand">
+          <div class="brand-kicker"><i></i> GT SERIES · SAISON 2027</div>
+          <h1>APEX<span>RUSH</span></h1>
+          <p class="tagline">CIRCUIT DES PINS <em>·</em> <span id="brand-len">2,6 KM</span> <em>·</em> 9 VIRAGES</p>
+        </header>
+
+        <nav class="menu-nav" id="menu-nav">
+          <button class="menu-btn primary" data-action="start" type="button">
+            <span class="idx">01</span>
+            <span class="txt"><b>COURSE RAPIDE</b><small>Départ arrêté · feu vert · 3 tours</small></span>
+            <span class="arrow">→</span>
+          </button>
+          <button class="menu-btn" data-action="settings" type="button">
+            <span class="idx">02</span>
+            <span class="txt"><b>RÉGLAGES</b><small>Difficulté, aides, son, graphismes</small></span>
+            <span class="arrow">→</span>
+          </button>
+          <button class="menu-btn" data-action="controls" type="button">
+            <span class="idx">03</span>
+            <span class="txt"><b>COMMANDES</b><small>Manette, clavier et vibrations</small></span>
+            <span class="arrow">→</span>
+          </button>
+        </nav>
+
+        <div class="menu-foot">
+          <div class="pad-status" id="menu-pad-status">
+            <span class="pad-dot"></span>
+            <span id="pad-status-text">Manette : branchez une manette puis appuyez sur un bouton</span>
+          </div>
+          <div class="menu-record">MEILLEUR TOUR <b id="menu-record">–:––.–––</b></div>
+        </div>
+      </div>
+
+      <aside class="menu-side">
+        <div class="spec-card">
+          <div class="spec-head"><span>GT-R 01</span><b>520 CH</b></div>
+          <div class="spec-grid">
+            <div><small>MOTEUR</small><b>V8 4,2 L</b></div>
+            <div><small>0–100 KM/H</small><b>3,2 S</b></div>
+            <div><small>VITESSE MAX</small><b>311 KM/H</b></div>
+            <div><small>BOÎTE</small><b>6 RAPPORTS</b></div>
+          </div>
+          <div class="spec-tyres"><i></i><i></i><i></i><i></i><span>PNEUS SLICK · GOMME C3</span></div>
+        </div>
+        <div class="audio-note" id="audio-note">Son : cliquez ou appuyez sur une touche pour l'activer</div>
+      </aside>
+
+      <div class="menu-hint"><kbd>↑</kbd><kbd>↓</kbd> Choisir <span>·</span> <kbd>Entrée</kbd> / <kbd>A</kbd> Valider <span>·</span> Souris acceptée</div>
+      <div class="menu-build">WEBGL2 · SANS BIBLIOTHÈQUE · 100 % PROCÉDURAL</div>
+    </section>
+
+    <!-- ===================== RÉGLAGES ===================== -->
+    <section id="settings" class="screen overlay-screen" aria-label="Réglages">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="kicker">CONFIGURATION DE LA COURSE</span>
+          <h2>RÉGLAGES</h2>
+        </div>
+        <div class="settings-list" id="settings-list">
+          <div class="set-row" data-setting="difficulty" data-type="choice" tabindex="-1">
+            <span class="set-name"><b>Difficulté</b><small>Vitesse et agressivité des adversaires</small></span>
+            <span class="set-ctrl"><i class="set-minus" data-delta="-1">‹</i><span class="set-value">Normal</span><i class="set-plus" data-delta="1">›</i></span>
+          </div>
+          <div class="set-row" data-setting="laps" data-type="choice" tabindex="-1">
+            <span class="set-name"><b>Nombre de tours</b><small>Longueur de la course rapide</small></span>
+            <span class="set-ctrl"><i class="set-minus" data-delta="-1">‹</i><span class="set-value">3</span><i class="set-plus" data-delta="1">›</i></span>
+          </div>
+          <div class="set-row" data-setting="opponents" data-type="choice" tabindex="-1">
+            <span class="set-name"><b>Adversaires</b><small>Pilotes contrôlés par l'ordinateur</small></span>
+            <span class="set-ctrl"><i class="set-minus" data-delta="-1">‹</i><span class="set-value">5</span><i class="set-plus" data-delta="1">›</i></span>
+          </div>
+          <div class="set-row" data-setting="gearbox" data-type="choice" tabindex="-1">
+            <span class="set-name"><b>Boîte de vitesses</b><small>Automatique ou rapports manuels</small></span>
+            <span class="set-ctrl"><i class="set-minus" data-delta="-1">‹</i><span class="set-value">Automatique</span><i class="set-plus" data-delta="1">›</i></span>
+          </div>
+          <div class="set-row" data-setting="assists" data-type="choice" tabindex="-1">
+            <span class="set-name"><b>Aides au pilotage</b><small>ABS et antipatinage. Désactivez pour plus de réalisme.</small></span>
+            <span class="set-ctrl"><i class="set-minus" data-delta="-1">‹</i><span class="set-value">Activées</span><i class="set-plus" data-delta="1">›</i></span>
+          </div>
+          <div class="set-row" data-setting="camera" data-type="choice" tabindex="-1">
+            <span class="set-name"><b>Caméra</b><small>Vue de départ</small></span>
+            <span class="set-ctrl"><i class="set-minus" data-delta="-1">‹</i><span class="set-value">Poursuite</span><i class="set-plus" data-delta="1">›</i></span>
+          </div>
+          <div class="set-row" data-setting="quality" data-type="choice" tabindex="-1">
+            <span class="set-name"><b>Qualité graphique</b><small>Ombres, résolution et particules</small></span>
+            <span class="set-ctrl"><i class="set-minus" data-delta="-1">‹</i><span class="set-value">Haute</span><i class="set-plus" data-delta="1">›</i></span>
+          </div>
+          <div class="set-row" data-setting="master" data-type="range" tabindex="-1">
+            <span class="set-name"><b>Volume général</b><small>Son du jeu</small></span>
+            <span class="set-ctrl"><i class="set-minus" data-delta="-1">‹</i><span class="set-value">80 %</span><i class="set-plus" data-delta="1">›</i></span>
+          </div>
+          <div class="set-row" data-setting="music" data-type="range" tabindex="-1">
+            <span class="set-name"><b>Musique</b><small>Bande-son synthétisée en direct</small></span>
+            <span class="set-ctrl"><i class="set-minus" data-delta="-1">‹</i><span class="set-value">35 %</span><i class="set-plus" data-delta="1">›</i></span>
+          </div>
+          <div class="set-row" data-setting="sfx" data-type="range" tabindex="-1">
+            <span class="set-name"><b>Effets et moteur</b><small>Moteur, pneus, chocs et vent</small></span>
+            <span class="set-ctrl"><i class="set-minus" data-delta="-1">‹</i><span class="set-value">80 %</span><i class="set-plus" data-delta="1">›</i></span>
+          </div>
+          <div class="set-row" data-setting="vibration" data-type="choice" tabindex="-1">
+            <span class="set-name"><b>Vibrations de la manette</b><small>Vibrations dans les vibreurs, dérapages et chocs</small></span>
+            <span class="set-ctrl"><i class="set-minus" data-delta="-1">‹</i><span class="set-value">Oui</span><i class="set-plus" data-delta="1">›</i></span>
+          </div>
+        </div>
+        <div class="panel-foot">
+          <button class="btn ghost" data-action="back" type="button">Retour</button>
+          <span class="panel-tip"><kbd>↑</kbd><kbd>↓</kbd> Choisir <span>·</span> <kbd>←</kbd><kbd>→</kbd> Modifier <span>·</span> <kbd>Échap</kbd> Retour</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== COMMANDES ===================== -->
+    <section id="controls" class="screen overlay-screen" aria-label="Commandes">
+      <div class="panel wide">
+        <div class="panel-head">
+          <span class="kicker">GUIDE DU PILOTE</span>
+          <h2>COMMANDES</h2>
+        </div>
+        <div class="controls-grid">
+          <div class="ctrl-col">
+            <h3><span class="ico-pad"></span> MANETTE</h3>
+            <div class="ctrl-row"><span class="keys"><kbd>Stick gauche</kbd></span><span>Diriger</span></div>
+            <div class="ctrl-row"><span class="keys"><kbd>RT</kbd></span><span>Accélérer</span></div>
+            <div class="ctrl-row"><span class="keys"><kbd>LT</kbd></span><span>Freiner · marche arrière à l'arrêt</span></div>
+            <div class="ctrl-row"><span class="keys"><kbd>A</kbd></span><span>Frein à main</span></div>
+            <div class="ctrl-row"><span class="keys"><kbd>X</kbd> <kbd>B</kbd></span><span>Rapport supérieur / inférieur (boîte manuelle)</span></div>
+            <div class="ctrl-row"><span class="keys"><kbd>Y</kbd></span><span>Changer de caméra</span></div>
+            <div class="ctrl-row"><span class="keys"><kbd>LB</kbd></span><span>Réinitialiser la voiture sur la piste</span></div>
+            <div class="ctrl-row"><span class="keys"><kbd>RB</kbd></span><span>Regarder derrière</span></div>
+            <div class="ctrl-row"><span class="keys"><kbd>Start</kbd></span><span>Pause</span></div>
+            <div class="ctrl-row"><span class="keys"><kbd>Croix</kbd></span><span>Naviguer dans les menus</span></div>
+            <p class="ctrl-note">La manette utilise la norme standard (Xbox, PlayStation, 8BitDo…). Les gâchettes analogiques dosent l'accélérateur et le frein. La vibration fonctionne si le navigateur la prend en charge.</p>
+          </div>
+          <div class="ctrl-col">
+            <h3><span class="ico-key"></span> CLAVIER</h3>
+            <div class="ctrl-row"><span class="keys"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> / <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd></span><span>Diriger</span></div>
+            <div class="ctrl-row"><span class="keys"><kbd>W</kbd> / <kbd>Z</kbd> / <kbd>↑</kbd></span><span>Accélérer</span></div>
+            <div class="ctrl-row"><span class="keys"><kbd>S</kbd> / <kbd>↓</kbd></span><span>Freiner · marche arrière à l'arrêt</span></div>
+            <div class="ctrl-row"><span class="keys"><kbd>Espace</kbd></span><span>Frein à main</span></div>
+            <div class="ctrl-row"><span class="keys"><kbd>E</kbd> <kbd>F</kbd></span><span>Rapport supérieur / inférieur (boîte manuelle)</span></div>
+            <div class="ctrl-row"><span class="keys"><kbd>C</kbd></span><span>Changer de caméra</span></div>
+            <div class="ctrl-row"><span class="keys"><kbd>R</kbd></span><span>Réinitialiser la voiture</span></div>
+            <div class="ctrl-row"><span class="keys"><kbd>B</kbd></span><span>Regarder derrière</span></div>
+            <div class="ctrl-row"><span class="keys"><kbd>Échap</kbd> / <kbd>P</kbd></span><span>Pause</span></div>
+            <div class="ctrl-row"><span class="keys"><kbd>Entrée</kbd></span><span>Valider dans les menus</span></div>
+            <p class="ctrl-note">Sur une manette non standard, les boutons peuvent différer. Branchez la manette avant de lancer la course, puis appuyez sur un bouton pour que le navigateur la détecte.</p>
+          </div>
+        </div>
+        <div class="panel-foot">
+          <button class="btn ghost" data-action="back" type="button">Retour</button>
+          <span class="panel-tip">Conseil : dosez la gâchette RT en sortie de virage pour éviter le patinage des roues arrière.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PAUSE ===================== -->
+    <section id="pause" class="screen overlay-screen dark" aria-label="Pause">
+      <div class="panel small">
+        <div class="panel-head">
+          <span class="kicker">COURSE EN PAUSE</span>
+          <h2>PAUSE</h2>
+        </div>
+        <nav class="stack-nav" id="pause-nav">
+          <button class="btn primary" data-action="resume" type="button">Reprendre</button>
+          <button class="btn" data-action="restart" type="button">Recommencer</button>
+          <button class="btn" data-action="pause-settings" type="button">Réglages</button>
+          <button class="btn ghost" data-action="quit" type="button">Retour au menu</button>
+        </nav>
+        <p class="panel-tip center">La course est figée. Le chronomètre ne tourne pas.</p>
+      </div>
+    </section>
+
+    <!-- ===================== RÉSULTATS ===================== -->
+    <section id="results" class="screen overlay-screen dark" aria-label="Résultats">
+      <div class="panel results-panel">
+        <div class="panel-head">
+          <span class="kicker" id="results-kicker">COURSE TERMINÉE</span>
+          <h2 id="results-title">VICTOIRE</h2>
+        </div>
+        <div class="results-stats">
+          <div><small>POSITION</small><b id="res-pos">1 / 6</b></div>
+          <div><small>TEMPS TOTAL</small><b id="res-total">0:00.000</b></div>
+          <div><small>MEILLEUR TOUR</small><b id="res-best">0:00.000</b></div>
+          <div><small>VITESSE MAX</small><b id="res-top">0 KM/H</b></div>
+        </div>
+        <div class="results-table-wrap">
+          <table class="results-table">
+            <thead><tr><th>POS</th><th>PILOTE</th><th>ÉCART</th><th>MEILLEUR TOUR</th></tr></thead>
+            <tbody id="results-body"></tbody>
+          </table>
+        </div>
+        <div class="panel-foot">
+          <button class="btn primary" data-action="restart" type="button">Rejouer</button>
+          <button class="btn ghost" data-action="quit" type="button">Menu principal</button>
+          <span class="panel-tip">Entrée / A pour rejouer</span>
+        </div>
+      </div>
+    </section>
+
+    <div id="loader" class="loader">
+      <div class="loader-box">
+        <div class="loader-logo">APEX<span>RUSH</span></div>
+        <div class="loader-bar"><i></i></div>
+        <p id="loader-text">Construction du circuit…</p>
+      </div>
+    </div>
+
+    <div id="fatal" class="fatal hidden">
+      <h2>Impossible de lancer le jeu</h2>
+      <p id="fatal-text"></p>
+    </div>
+
+    <div id="audio-hint" class="audio-hint hidden">Son en attente · cliquez ou appuyez sur une touche</div>
+  </div>
+
+  <script src="js/math.js"></script>
+  <script src="js/track.js"></script>
+  <script src="js/geometry.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
