@@ -353,7 +353,7 @@
     getHudMessage() {
       if (this.state === 'countdown') {
         const e = 3.6 - this.countdown;
-        return { text: e < 1 ? '3' : (e < 2 ? '2' : '1'), cls: '' };
+        return { text: e < 1 ? '3' : (e < 2 ? '2' : '1'), cls: 'count' };
       }
       if (this.finishDelay > 0) return { text: 'ARRIVÉE', cls: 'small' };
       if (this.time < this.msgUntil) return { text: this.msgText, cls: this.msgClass };

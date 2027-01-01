@@ -214,19 +214,21 @@ kbd {
 .hud-right { position: absolute; right: 18px; bottom: 10px; width: clamp(210px, 19vw, 280px); aspect-ratio: 1; }
 #tacho { width: 100%; height: 100%; display: block; filter: drop-shadow(0 12px 30px rgba(0,0,0,.45)); }
 
-.hud-msg { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%) scale(.9); opacity: 0; font-family: var(--display); font-style: italic; font-weight: 900; font-size: clamp(64px, 11vw, 150px); line-height: 1; letter-spacing: -.03em; color: #fff; text-shadow: 0 10px 50px rgba(0,0,0,.65); white-space: nowrap; text-align: center; transition: opacity .12s ease, transform .12s ease; }
+/* Messages en course : petits bandeaux discrets en haut de l'écran, comme l'alerte hors piste */
+.hud-msg { position: absolute; left: 50%; top: 20%; transform: translate(-50%, -50%) scale(.96); opacity: 0; padding: 5px 14px; background: rgba(8,12,19,.75); border: 1px solid rgba(255,179,26,.4); color: var(--amber); font-size: 11px; font-weight: 800; letter-spacing: .18em; line-height: 1.3; white-space: nowrap; text-align: center; transition: opacity .12s ease, transform .12s ease; }
 .hud-msg.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-.hud-msg.go { color: var(--green); text-shadow: 0 0 50px rgba(61,220,132,.55), 0 10px 40px rgba(0,0,0,.5); }
-.hud-msg.warn { color: var(--red); text-shadow: 0 0 50px rgba(230,57,70,.5), 0 10px 40px rgba(0,0,0,.5); }
-.hud-msg.small { font-size: clamp(32px, 5vw, 64px); }
-.hud-lapflash { position: absolute; left: 50%; top: 45%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 3px; opacity: 0; transition: opacity .3s ease; text-shadow: 0 3px 18px rgba(0,0,0,.8); }
+.hud-msg.go { color: var(--green); background: rgba(8,26,16,.8); border-color: rgba(61,220,132,.5); }
+.hud-msg.warn { color: #ff8d96; background: rgba(60,10,14,.8); border-color: rgba(230,57,70,.55); }
+/* Compte à rebours : grands chiffres, voiture à l'arrêt (pas de gêne) */
+.hud-msg.count { top: 32%; padding: 0; background: none; border: 0; color: #fff; font-family: var(--display); font-style: italic; font-weight: 900; font-size: clamp(64px, 11vw, 150px); line-height: 1; letter-spacing: -.03em; text-shadow: 0 10px 50px rgba(0,0,0,.65); }
+.hud-lapflash { position: absolute; left: 50%; top: 26%; transform: translateX(-50%); display: flex; flex-direction: row; align-items: center; gap: 8px; padding: 5px 14px; background: rgba(8,12,19,.75); border: 1px solid rgba(255,179,26,.4); opacity: 0; transition: opacity .3s ease; white-space: nowrap; }
 .hud-lapflash.show { opacity: 1; }
-.hud-lapflash b { font-family: var(--display); font-style: italic; font-size: clamp(20px, 2.6vw, 32px); letter-spacing: .02em; color: var(--amber); }
-.hud-lapflash span { font-size: 12px; font-weight: 700; letter-spacing: .1em; color: #e8eef7; }
+.hud-lapflash b { font-size: 12px; font-weight: 800; letter-spacing: .06em; color: #fff; }
+.hud-lapflash span { font-size: 11px; font-weight: 800; letter-spacing: .18em; color: var(--amber); }
 .hud-lapflash span.purple { color: #c77dff; }
 .hud-lapflash span.green { color: var(--green); }
 
-.hud-warn { position: absolute; left: 50%; top: 56%; transform: translateX(-50%); padding: 9px 22px; background: rgba(180,24,36,.86); border: 1px solid rgba(255,120,130,.55); color: #fff; font-family: var(--display); font-style: italic; font-size: 22px; letter-spacing: .08em; animation: pulse .7s infinite alternate; }
+.hud-warn { position: absolute; left: 50%; top: 32%; transform: translateX(-50%); padding: 5px 14px; background: rgba(60,10,14,.82); border: 1px solid rgba(230,57,70,.6); color: #ff8d96; font-size: 11px; font-weight: 800; letter-spacing: .18em; animation: pulse .7s infinite alternate; }
 .hud-off { position: absolute; left: 50%; top: 20%; transform: translateX(-50%); padding: 5px 14px; background: rgba(8,12,19,.75); border: 1px solid rgba(255,179,26,.4); color: var(--amber); font-size: 11px; font-weight: 800; letter-spacing: .18em; }
 @keyframes pulse { from { opacity: .65; } to { opacity: 1; } }
 
@@ -301,6 +303,10 @@ kbd {
   .hud-right { width: 170px; right: 4px; bottom: 0; }
   .hud-hints { display: none; }
   .chip { font-size: 8px; padding: 3px 5px; }
+  .hud-msg { font-size: 10px; padding: 4px 11px; }
+  .hud-warn { font-size: 10px; padding: 4px 11px; }
+  .hud-lapflash { padding: 4px 11px; gap: 6px; }
+  .hud-lapflash b, .hud-lapflash span { font-size: 10px; }
 }
 @media (max-height: 560px) and (orientation: landscape) {
   .brand-kicker { display: none; }
