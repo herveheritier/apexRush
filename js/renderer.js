@@ -134,9 +134,13 @@ void main() {
       duv = an.x > 0.6 ? vLocal.zy : (an.z > 0.6 ? vLocal.xy : vLocal.xz);
     } else duv = vWorld.xz;
     duv *= uTexScale;
+    if (uTexLocal < 0.5) {
+      // Déformation lente : casse la grille de répétition du tuilage
+      duv += (vec2(vnoise(vWorld.xz * 0.37), vnoise(vWorld.xz * 0.29 + 5.0)) - 0.5) * 2.2;
+    }
     vec4 dt = texture(uDetailTex, vec3(duv, uTexLayer));
     texHeight = dt.a;
-    float eps = 1.0 / 512.0 / max(uTexScale, 0.01);
+    float eps = 1.0 / 256.0 / max(uTexScale, 0.01);
     float hx = texture(uDetailTex, vec3(duv + vec2(eps, 0.0), uTexLayer)).a;
     float hy = texture(uDetailTex, vec3(duv + vec2(0.0, eps), uTexLayer)).a;
     vec2 grad = vec2(hx - texHeight, hy - texHeight) * uTexBump * 2.2;
@@ -157,10 +161,13 @@ void main() {
 
   float ndl = max(dot(N, L), 0.0);
   float ndv = max(dot(N, V), 1e-4);
-  float roughness = clamp(uRoughness + (uTexLayer >= 0.0 ? (texHeight - 0.5) * 0.22 : 0.0), 0.045, 1.0);
+  float roughness = clamp(uRoughness + (uTexLayer >= 0.0 ? (texHeight - 0.5) * 0.30 : 0.0), 0.045, 1.0);
   float metal = clamp(uMetalness, 0.0, 1.0);
   vec3 F0 = mix(vec3(0.04), albedo, metal);
   float sh = shadowCalc(vLightPos, ndl);
+  // Grain : bosses exposées, creux à l'ombre (auto-occlusion)
+  float grainOcc = uTexLayer >= 0.0 ? mix(0.68, 1.0, smoothstep(0.16, 0.72, texHeight)) : 1.0;
+  sh *= grainOcc;
 
   // Spéculaire GGX
   vec3 H = normalize(L + V);
@@ -191,7 +198,7 @@ void main() {
   float sunSpec = pow(max(dot(R, L), 0.0), mix(220.0, 4.0, roughness)) * (1.0 - roughness) * 1.7 * sh;
   reflection += uSunColor * sunSpec * (0.6 + metal);
 
-  float ao = mix(0.78, 1.0, smoothstep(-0.18, 0.42, N.y));
+  float ao = mix(0.78, 1.0, smoothstep(-0.18, 0.42, N.y)) * mix(0.82, 1.0, grainOcc);
   vec3 col = (ambient + direct) * ao + reflection;
   col = mix(col, uFogColor, clamp(fog, 0.0, 1.0));
   outColor = vec4(col, 1.0);
@@ -319,7 +326,7 @@ void main() {
   //  Matériaux
   // ============================================================
   const MATERIALS = {
-    asphalt: { rough: 0.9, metal: 0.0, detail: 0, cast: false, tex: 'asphalt', scale: 0.42, bump: 1.1 },
+    asphalt: { rough: 0.9, metal: 0.0, detail: 0, cast: false, tex: 'asphalt', scale: 1.15, bump: 0.5 },
     line: { rough: 0.72, metal: 0.0, detail: 0, cast: false, tex: 'paint', scale: 0.8, bump: 0.35 },
     curb: { rough: 0.76, metal: 0.0, detail: 0, cast: false, tex: 'paint', scale: 0.7, bump: 0.5 },
     grass: { rough: 1.0, metal: 0.0, detail: 2, cast: false, tex: 'grass', scale: 0.26, bump: 0.9 },
@@ -410,7 +417,7 @@ void main() {
       const gl = this.gl, Geo = AR.Geo;
       this.atlas = Geo.createAtlas();
       const aniso = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic') || gl.getExtension('MOZ_EXT_texture_filter_anisotropic');
-      const maxAniso = aniso ? Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1) : 0;
+      const maxAniso = aniso ? Math.min(16, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1) : 0;
       // Texture de l'atlas (unité 1)
       this.atlasTex = gl.createTexture();
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.atlasTex);
