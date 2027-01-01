@@ -21,12 +21,14 @@ out vec3 vNormal;
 out vec2 vUV;
 out vec3 vColor;
 out vec4 vLightPos;
+out vec3 vLocal;
 void main() {
   vec4 w = uModel * vec4(aPos, 1.0);
   vWorld = w.xyz;
   vNormal = mat3(uModel) * aNormal;
   vUV = aUV;
   vColor = aColor;
+  vLocal = aPos;
   vLightPos = uLightVP * w;
   gl_Position = uViewProj * w;
 }`;
@@ -38,8 +40,14 @@ in vec3 vNormal;
 in vec2 vUV;
 in vec3 vColor;
 in vec4 vLightPos;
+in vec3 vLocal;
 uniform sampler2D uShadowMap;
 uniform sampler2D uTexture;
+uniform highp sampler2DArray uDetailTex;
+uniform float uTexLayer;
+uniform float uTexScale;
+uniform float uTexLocal;
+uniform float uTexBump;
 uniform vec3 uCamPos;
 uniform vec3 uLightDir;
 uniform vec3 uSunColor;
@@ -118,6 +126,25 @@ void main() {
     }
   }
   if (uUseTexture > 0.5) albedo = texture(uTexture, vUV).rgb * vColor;
+  float texHeight = 0.5;
+  if (uTexLayer >= 0.0) {
+    vec2 duv;
+    if (uTexLocal > 0.5) {
+      vec3 an = abs(N);
+      duv = an.x > 0.6 ? vLocal.zy : (an.z > 0.6 ? vLocal.xy : vLocal.xz);
+    } else duv = vWorld.xz;
+    duv *= uTexScale;
+    vec4 dt = texture(uDetailTex, vec3(duv, uTexLayer));
+    texHeight = dt.a;
+    float eps = 1.0 / 512.0 / max(uTexScale, 0.01);
+    float hx = texture(uDetailTex, vec3(duv + vec2(eps, 0.0), uTexLayer)).a;
+    float hy = texture(uDetailTex, vec3(duv + vec2(0.0, eps), uTexLayer)).a;
+    vec2 grad = vec2(hx - texHeight, hy - texHeight) * uTexBump * 2.2;
+    vec3 Tn = normalize(cross(N, abs(N.y) < 0.94 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+    vec3 Bn = cross(N, Tn);
+    N = normalize(N - Tn * grad.x - Bn * grad.y);
+    albedo *= dt.rgb * 2.0;
+  }
   albedo *= uBaseColor;
 
   float dist = length(uCamPos - vWorld);
@@ -130,7 +157,7 @@ void main() {
 
   float ndl = max(dot(N, L), 0.0);
   float ndv = max(dot(N, V), 1e-4);
-  float roughness = clamp(uRoughness, 0.045, 1.0);
+  float roughness = clamp(uRoughness + (uTexLayer >= 0.0 ? (texHeight - 0.5) * 0.22 : 0.0), 0.045, 1.0);
   float metal = clamp(uMetalness, 0.0, 1.0);
   vec3 F0 = mix(vec3(0.04), albedo, metal);
   float sh = shadowCalc(vLightPos, ndl);
@@ -292,27 +319,27 @@ void main() {
   //  Matériaux
   // ============================================================
   const MATERIALS = {
-    asphalt: { rough: 0.9, metal: 0.0, detail: 1, cast: false },
-    line: { rough: 0.72, metal: 0.0, detail: 0, cast: false },
-    curb: { rough: 0.76, metal: 0.0, detail: 0, cast: false },
-    grass: { rough: 1.0, metal: 0.0, detail: 2, cast: false },
-    sand: { rough: 1.0, metal: 0.0, detail: 2, cast: false },
-    barrier: { rough: 0.46, metal: 0.35, detail: 0, cast: true },
-    concrete: { rough: 0.9, metal: 0.0, detail: 3, cast: true },
-    metal: { rough: 0.38, metal: 0.72, detail: 0, cast: true },
+    asphalt: { rough: 0.9, metal: 0.0, detail: 0, cast: false, tex: 'asphalt', scale: 0.42, bump: 1.1 },
+    line: { rough: 0.72, metal: 0.0, detail: 0, cast: false, tex: 'paint', scale: 0.8, bump: 0.35 },
+    curb: { rough: 0.76, metal: 0.0, detail: 0, cast: false, tex: 'paint', scale: 0.7, bump: 0.5 },
+    grass: { rough: 1.0, metal: 0.0, detail: 2, cast: false, tex: 'grass', scale: 0.26, bump: 0.9 },
+    sand: { rough: 1.0, metal: 0.0, detail: 2, cast: false, tex: 'sand', scale: 0.46, bump: 0.9 },
+    barrier: { rough: 0.46, metal: 0.35, detail: 0, cast: true, tex: 'metal', scale: 0.42, bump: 0.45 },
+    concrete: { rough: 0.9, metal: 0.0, detail: 0, cast: true, tex: 'concrete', scale: 0.22, bump: 0.75 },
+    metal: { rough: 0.38, metal: 0.72, detail: 0, cast: true, tex: 'metal', scale: 0.55, bump: 0.45 },
     dark: { rough: 0.62, metal: 0.25, detail: 0, cast: true },
-    building: { rough: 0.82, metal: 0.05, detail: 3, cast: true },
+    building: { rough: 0.82, metal: 0.05, detail: 0, cast: true, tex: 'concrete', scale: 0.14, bump: 0.45 },
     tree: { rough: 1.0, metal: 0.0, detail: 0, cast: true },
-    tire: { rough: 0.95, metal: 0.0, detail: 0, cast: true },
+    tire: { rough: 0.95, metal: 0.0, detail: 0, cast: true, tex: 'tire', scale: 0.8, bump: 0.7 },
     mountain: { rough: 1.0, metal: 0.0, detail: 0, cast: false },
     decal: { rough: 0.62, metal: 0.0, detail: 0, cast: false, texture: true },
     light: { rough: 0.3, metal: 0.0, detail: 0, cast: false, emissive: 2.6 },
     carPaint: { rough: 0.235, metal: 0.42, detail: 0, tint: true },
-    carCarbon: { rough: 0.4, metal: 0.25, detail: 0 },
+    carCarbon: { rough: 0.4, metal: 0.25, detail: 0, tex: 'carbon', scale: 5.5, local: true, bump: 0.8 },
     carGlass: { rough: 0.055, metal: 0.85, detail: 0 },
-    carTire: { rough: 0.93, metal: 0.0, detail: 0 },
-    carRim: { rough: 0.24, metal: 0.9, detail: 0 },
-    carRimDark: { rough: 0.48, metal: 0.6, detail: 0 },
+    carTire: { rough: 0.93, metal: 0.0, detail: 0, tex: 'tire', scale: 5.0, local: true, bump: 0.6 },
+    carRim: { rough: 0.24, metal: 0.9, detail: 0, tex: 'metal', scale: 4.0, local: true, bump: 0.35 },
+    carRimDark: { rough: 0.48, metal: 0.6, detail: 0, tex: 'metal', scale: 4.0, local: true, bump: 0.35 },
     carHead: { rough: 0.3, metal: 0.1, detail: 0, emissive: 3.2 },
     carTail: { rough: 0.3, metal: 0.1, detail: 0, emissive: 1.2 }
   };
@@ -367,7 +394,7 @@ void main() {
 
     _initGL() {
       const gl = this.gl;
-      this.progWorld = this._program(VS_WORLD, FS_WORLD, ['uModel', 'uViewProj', 'uLightVP', 'uShadowMap', 'uTexture', 'uCamPos', 'uLightDir', 'uSunColor', 'uSkyColor', 'uGroundColor', 'uFogColor', 'uZenith', 'uTint', 'uBaseColor', 'uRoughness', 'uMetalness', 'uEmissive', 'uDetail', 'uUseTexture', 'uUseTint', 'uShadowOn', 'uFogDensity', 'uShadowTexel', 'uTime']);
+      this.progWorld = this._program(VS_WORLD, FS_WORLD, ['uModel', 'uViewProj', 'uLightVP', 'uShadowMap', 'uTexture', 'uDetailTex', 'uTexLayer', 'uTexScale', 'uTexLocal', 'uTexBump', 'uCamPos', 'uLightDir', 'uSunColor', 'uSkyColor', 'uGroundColor', 'uFogColor', 'uZenith', 'uTint', 'uBaseColor', 'uRoughness', 'uMetalness', 'uEmissive', 'uDetail', 'uUseTexture', 'uUseTint', 'uShadowOn', 'uFogDensity', 'uShadowTexel', 'uTime']);
       this.progShadow = this._program(VS_SHADOW, FS_SHADOW, ['uModel', 'uLightVP']);
       this.progSky = this._program(VS_SKY, FS_SKY, ['uInvViewProj', 'uCamPos', 'uLightDir', 'uSunColor', 'uFogColor', 'uZenith', 'uGroundColor', 'uTime']);
       this.progSkid = this._program(VS_SKID, FS_SKID, ['uViewProj']);
@@ -382,6 +409,8 @@ void main() {
     _initAssets() {
       const gl = this.gl, Geo = AR.Geo;
       this.atlas = Geo.createAtlas();
+      const aniso = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic') || gl.getExtension('MOZ_EXT_texture_filter_anisotropic');
+      const maxAniso = aniso ? Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1) : 0;
       // Texture de l'atlas (unité 1)
       this.atlasTex = gl.createTexture();
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.atlasTex);
@@ -392,7 +421,28 @@ void main() {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      if (aniso && maxAniso > 1) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, maxAniso);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+
+      // Textures de détail procédurales (tableau 2D, unité 2)
+      this.texLayerIdx = {};
+      this.detailTex = null;
+      try {
+        const L = AR.Tex.buildLayers();
+        this.texLayerIdx = L.names;
+        this.detailTex = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.detailTex);
+        gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, L.size, L.size, L.layers, 0, gl.RGBA, gl.UNSIGNED_BYTE, L.data);
+        gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
+        if (aniso && maxAniso > 1) gl.texParameterf(gl.TEXTURE_2D_ARRAY, aniso.TEXTURE_MAX_ANISOTROPY_EXT, maxAniso);
+      } catch (err) {
+        console.warn('Textures de détail indisponibles, rendu procédural de secours', err);
+        this.detailTex = null; this.texLayerIdx = {};
+      }
 
       // Monde
       const builders = Geo.buildWorld(this.track, this.atlas);
@@ -510,6 +560,11 @@ void main() {
       gl.uniform1f(u.uMetalness, m.metal);
       gl.uniform1f(u.uEmissive, opts.emissive !== undefined ? opts.emissive : (m.emissive || 0));
       gl.uniform1f(u.uDetail, m.detail);
+      const layer = (m.tex && this.texLayerIdx[m.tex] !== undefined) ? this.texLayerIdx[m.tex] : -1;
+      gl.uniform1f(u.uTexLayer, layer);
+      gl.uniform1f(u.uTexScale, m.scale || 1);
+      gl.uniform1f(u.uTexLocal, m.local ? 1 : 0);
+      gl.uniform1f(u.uTexBump, m.bump !== undefined ? m.bump : 1);
     }
 
     // ---------- Rendu principal ----------
@@ -585,7 +640,8 @@ void main() {
       u = this.progWorld.u;
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.shadowTex || this.atlasTex);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.atlasTex);
-      gl.uniform1i(u.uShadowMap, 0); gl.uniform1i(u.uTexture, 1);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.detailTex);
+      gl.uniform1i(u.uShadowMap, 0); gl.uniform1i(u.uTexture, 1); gl.uniform1i(u.uDetailTex, 2);
       gl.uniformMatrix4fv(u.uViewProj, false, viewProj);
       gl.uniformMatrix4fv(u.uLightVP, false, this.lightVP);
       gl.uniform3f(u.uCamPos, camPos[0], camPos[1], camPos[2]);

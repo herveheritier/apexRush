@@ -200,59 +200,93 @@
   ];
 
   function createAtlas() {
-    const W = 1024, H = 1024;
+    const W = 2048, H = 2048;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const g = cv.getContext('2d');
     g.fillStyle = '#0a0f17'; g.fillRect(0, 0, W, H);
+    // Grain fin pour éviter les aplats trop propres
+    const nz = document.createElement('canvas'); nz.width = nz.height = 96;
+    const ng = nz.getContext('2d'); const nid = ng.createImageData(96, 96);
+    for (let i = 0; i < 96 * 96; i++) {
+      const v = 128 + (Math.random() - 0.5) * 70;
+      nid.data[i * 4] = v; nid.data[i * 4 + 1] = v; nid.data[i * 4 + 2] = v; nid.data[i * 4 + 3] = 20;
+    }
+    ng.putImageData(nid, 0, 0);
+    const grain = g.createPattern(nz, 'repeat');
     const cells = [];
+    const fontFor = (s, weight, italic) => (italic ? 'italic ' : '') + (weight || 900) + ' ' + s + 'px "Arial Black", "Helvetica Neue", Arial, sans-serif';
     for (let i = 0; i < 12; i++) {
       const col = i % 2, row = Math.floor(i / 2);
-      const x = col * 512, y = row * 128, w = 512, h = 128;
+      const x = col * 1024, y = row * 256, w = 1024, h = 256;
       const ad = ADS[i];
       g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
-      g.fillStyle = ad.bg; g.fillRect(x, y, w, h);
-      // bandes graphiques
-      g.globalAlpha = 0.95; g.fillStyle = ad.accent;
-      g.beginPath(); g.moveTo(x + w - 150, y); g.lineTo(x + w, y); g.lineTo(x + w, y + h); g.lineTo(x + w - 78, y + h); g.closePath(); g.fill();
-      g.globalAlpha = 0.18; g.fillRect(x, y + h - 14, w, 14);
-      g.globalAlpha = 0.9; g.fillStyle = ad.accent; g.fillRect(x, y, 14, h);
-      // texte
-      g.globalAlpha = 1; g.fillStyle = ad.fg; g.textAlign = 'center'; g.textBaseline = 'middle';
-      let fs = 66; const fontFor = (s) => 'italic 900 ' + s + 'px "Arial Black", "Segoe UI", Arial, sans-serif';
-      g.font = fontFor(fs);
-      while (g.measureText(ad.text).width > w - 210 && fs > 28) { fs -= 3; g.font = fontFor(fs); }
-      g.fillText(ad.text, x + (w - 90) / 2 + 4, y + h / 2 + 3);
-      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, w - 2, h - 2);
+      // fond dégradé
+      const bg = g.createLinearGradient(x, y, x + w * 0.65, y + h);
+      bg.addColorStop(0, ad.bg); bg.addColorStop(0.55, ad.bg); bg.addColorStop(1, '#05080e');
+      g.fillStyle = bg; g.fillRect(x, y, w, h);
+      // diagonales graphiques
+      g.globalAlpha = 0.9; g.fillStyle = ad.accent;
+      g.beginPath(); g.moveTo(x + w - 250, y); g.lineTo(x + w, y); g.lineTo(x + w, y + h); g.lineTo(x + w - 120, y + h); g.closePath(); g.fill();
+      g.globalAlpha = 0.35; g.beginPath(); g.moveTo(x + w - 330, y); g.lineTo(x + w - 290, y); g.lineTo(x + w - 160, y + h); g.lineTo(x + w - 200, y + h); g.closePath(); g.fill();
+      // liseré et bandeau bas
+      g.globalAlpha = 0.22; g.fillStyle = ad.accent; g.fillRect(x, y + h - 26, w, 26);
+      g.globalAlpha = 1; g.fillRect(x, y, 22, h);
+      // reflet diagonal
+      const sheen = g.createLinearGradient(x, y, x + w, y + h);
+      sheen.addColorStop(0, 'rgba(255,255,255,0.14)'); sheen.addColorStop(0.35, 'rgba(255,255,255,0)');
+      sheen.addColorStop(1, 'rgba(0,0,0,0.28)');
+      g.fillStyle = sheen; g.fillRect(x, y, w, h);
+      // texte avec ombre portée
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      let fs = 136; g.font = fontFor(fs, 900, true);
+      while (g.measureText(ad.text).width > w - 330 && fs > 50) { fs -= 4; g.font = fontFor(fs, 900, true); }
+      const tx = x + (w - 150) / 2 + 6, ty = y + h / 2 + 2;
+      g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillText(ad.text, tx + 6, ty + 7);
+      g.fillStyle = ad.fg; g.fillText(ad.text, tx, ty);
+      // soulignement accent
+      const tw = Math.min(w - 380, g.measureText(ad.text).width);
+      g.fillStyle = ad.accent; g.fillRect(tx - tw / 2, ty + fs * 0.58, tw, 7);
+      // grain et vignette
+      g.globalAlpha = 0.5; g.fillStyle = grain; g.fillRect(x, y, w, h);
+      g.globalAlpha = 1;
+      g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 4; g.strokeRect(x + 2, y + 2, w - 4, h - 4);
       g.restore();
       cells.push({ u0: x / W, v0: 1 - (y + h) / H, u1: (x + w) / W, v1: 1 - y / H });
     }
-    // Bandeaux larges (1024 × 128) pour la passerelle et la tribune
+    // Bandeaux larges (2048 × 256) pour la passerelle et la tribune
     const banners = [];
     const drawBanner = (y, title, sub, finish) => {
-      g.save(); g.beginPath(); g.rect(0, y, W, 128); g.clip();
-      const grad = g.createLinearGradient(0, y, W, y + 128);
-      grad.addColorStop(0, '#0a1322'); grad.addColorStop(0.5, finish ? '#16202f' : '#111c2e'); grad.addColorStop(1, '#070c14');
-      g.fillStyle = grad; g.fillRect(0, y, W, 128);
+      const bh = 256;
+      g.save(); g.beginPath(); g.rect(0, y, W, bh); g.clip();
+      const grad = g.createLinearGradient(0, y, W, y + bh);
+      grad.addColorStop(0, '#081120'); grad.addColorStop(0.48, finish ? '#1a2638' : '#121e33'); grad.addColorStop(1, '#05090f');
+      g.fillStyle = grad; g.fillRect(0, y, W, bh);
       // damier décoratif aux extrémités
       for (let k = 0; k < 8; k++) for (let j = 0; j < 2; j++) {
         g.fillStyle = (k + j) % 2 ? '#f4f6fa' : '#0b1018';
-        g.fillRect(20 + k * 28, y + 18 + j * 46, 28, 46);
-        g.fillRect(W - 20 - (k + 1) * 28, y + 18 + j * 46, 28, 46);
+        g.fillRect(44 + k * 56, y + 36 + j * 92, 56, 92);
+        g.fillRect(W - 44 - (k + 1) * 56, y + 36 + j * 92, 56, 92);
       }
-      g.fillStyle = '#ffb31a'; g.fillRect(258, y, 8, 128); g.fillRect(W - 266, y, 8, 128);
+      g.fillStyle = '#ffb31a'; g.fillRect(530, y, 16, bh); g.fillRect(W - 546, y, 16, bh);
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = 'italic 900 72px "Arial Black", "Segoe UI", Arial, sans-serif';
-      g.fillStyle = '#f7f9fc'; g.fillText(title, W / 2, y + 54);
-      g.font = '700 21px Arial, sans-serif'; g.fillStyle = '#ffb31a';
-      if ('letterSpacing' in g) g.letterSpacing = '7px';
-      g.fillText(sub, W / 2 + 4, y + 104);
+      g.font = fontFor(144, 900, true);
+      g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillText(title, W / 2 + 6, y + 108 + 7);
+      g.fillStyle = '#f7f9fc'; g.fillText(title, W / 2, y + 108);
+      g.font = '700 42px "Helvetica Neue", Arial, sans-serif'; g.fillStyle = '#ffb31a';
+      if ('letterSpacing' in g) g.letterSpacing = '14px';
+      g.fillText(sub, W / 2 + 7, y + 208);
       if ('letterSpacing' in g) g.letterSpacing = '0px';
+      // reflet et vignette
+      const sheen = g.createLinearGradient(0, y, 0, y + bh);
+      sheen.addColorStop(0, 'rgba(255,255,255,0.10)'); sheen.addColorStop(0.4, 'rgba(255,255,255,0)'); sheen.addColorStop(1, 'rgba(0,0,0,0.35)');
+      g.fillStyle = sheen; g.fillRect(0, y, W, bh);
+      g.globalAlpha = 0.5; g.fillStyle = grain; g.fillRect(0, y, W, bh); g.globalAlpha = 1;
       g.restore();
     };
-    drawBanner(768, 'APEX RUSH', 'CIRCUIT DES PINS  ·  GRAND PRIX GT', false);
-    banners.push({ u0: 0, v0: 1 - 896 / H, u1: 1, v1: 1 - 768 / H });
-    drawBanner(896, 'DÉPART  ·  ARRIVÉE', 'APEX RUSH  ·  GT SERIES 2027', true);
-    banners.push({ u0: 0, v0: 0, u1: 1, v1: 1 - 896 / H });
+    drawBanner(1536, 'APEX RUSH', 'CIRCUIT DES PINS  ·  GRAND PRIX GT', false);
+    banners.push({ u0: 0, v0: 1 - 1792 / H, u1: 1, v1: 1 - 1536 / H });
+    drawBanner(1792, 'DÉPART  ·  ARRIVÉE', 'APEX RUSH  ·  GT SERIES 2027', true);
+    banners.push({ u0: 0, v0: 0, u1: 1, v1: 1 - 1792 / H });
 
     return {
       canvas: cv, cells, banners,

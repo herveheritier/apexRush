@@ -56,6 +56,7 @@ Sous Linux, WebHID a besoin d'un accès en lecture/écriture à `/dev/hidraw*`. 
 ## Contenu du jeu
 
 - **Circuit des Pins** : 2,66 km, 9 virages, ligne de course, vibreurs, bacs à sable, glissières, tribunes, stands, arbres et montagnes.
+- **Textures et son** : textures procédurales tuilables avec relief (asphalte, herbe, sable, béton, carbone, métal, pneu, peinture) filtrées en anisotrope, panneaux publicitaires en 2048 px. Son 100 % synthétisé : moteur V8 à harmoniques riches, crissement à formants, chocs, réverbération à réponse impulsionnelle générée et musique générative avec délai.
 - **Course rapide** : 2, 3, 5 ou 8 tours, 3, 5 ou 7 adversaires, 3 niveaux de difficulté.
 - **Physique de course** : modèle bicyclette à 4 roues virtuelles, pneus Pacejka simplifiés, cercle de friction, report de charge, appui aérodynamique, V8 atmosphérique 6 rapports, propulsion, ABS / antipatinage / ESC désactivables, boîte automatique ou manuelle, marche arrière automatique.
 - **Adversaires** : même moteur physique que le joueur, trajectoire de course, dépassements, évitement latéral et retour en piste automatique.
