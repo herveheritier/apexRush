@@ -6,7 +6,7 @@
 
   const DEFAULTS = {
     difficulty: 'normal', laps: 3, opponents: 5, gearbox: 'auto', assists: true,
-    camera: 'chase', quality: 'high', master: 0.8, music: 0.35, sfx: 0.8, vibration: true
+    camera: 'chase', quality: 'high', master: 0.8, music: 0.35, sfx: 0.8, vibration: true, gyro: false
   };
   const CHOICES = {
     difficulty: [{ v: 'easy', label: 'Facile' }, { v: 'normal', label: 'Normal' }, { v: 'expert', label: 'Expert' }],
@@ -16,7 +16,8 @@
     assists: [{ v: true, label: 'Activées' }, { v: false, label: 'Désactivées' }],
     camera: [{ v: 'chase', label: 'Poursuite' }, { v: 'hood', label: 'Capot' }],
     quality: [{ v: 'low', label: 'Basse' }, { v: 'medium', label: 'Moyenne' }, { v: 'high', label: 'Haute' }],
-    vibration: [{ v: true, label: 'Oui' }, { v: false, label: 'Non' }]
+    vibration: [{ v: true, label: 'Oui' }, { v: false, label: 'Non' }],
+    gyro: [{ v: false, label: 'Non' }, { v: true, label: 'Oui' }]
   };
   const RANGES = new Set(['master', 'music', 'sfx']);
   const LS_SETTINGS = 'apexrush_settings_v1';
@@ -77,7 +78,7 @@
 
     _cache() {
       const ids = ['menu', 'settings', 'controls', 'pause', 'results', 'hud', 'loader', 'fatal', 'fatal-text', 'audio-hint',
-        'menu-pad-status', 'pad-status-text', 'menu-record', 'brand-len', 'audio-note', 'settings-list', 'hud-pos', 'hud-pos-total',
+        'menu-pad-status', 'pad-status-text', 'menu-record', 'brand-len', 'audio-note', 'settings-list', 'gyro-status', 'hud-pos', 'hud-pos-total',
         'hud-lap', 'hud-lap-total', 'hud-time', 'hud-last', 'hud-best', 'hud-msg', 'hud-lapflash', 'hud-warn', 'hud-off', 'hud-hints',
         'chip-abs', 'chip-tc', 'chip-aids', 'tacho', 'minimap', 'res-pos', 'res-total', 'res-best', 'res-top', 'results-title', 'results-kicker', 'results-body'];
       this.el = {};
@@ -246,6 +247,16 @@
       if (!box || !txt) return;
       box.classList.toggle('connected', !!connected);
       txt.textContent = connected ? ('Manette connectée · ' + name) : "Manette : branchez une manette puis appuyez sur un bouton";
+    }
+    setGyroStatus(status, name, detail) {
+      const el = this.el['gyro-status']; if (!el) return;
+      let text = 'Désactivé';
+      if (status === 'unsupported') text = 'Indisponible : ouvrez le jeu dans Chrome ou Edge (HTTPS ou localhost)';
+      else if (status === 'waiting') text = 'Activez pour connecter la manette DualSense (WebHID)';
+      else if (status === 'need-click') text = 'Cliquez dans la page pour autoriser la manette';
+      else if (status === 'connected') text = 'Connecté · ' + (name || 'DualSense') + ' · inclinez la manette pour diriger';
+      else if (status === 'error') text = 'Connexion impossible' + (detail ? ' : ' + detail : '');
+      if (el.textContent !== text) el.textContent = text;
     }
     setAudioState(running, attempted, blocked) {
       const note = this.el['audio-note'], hint = this.el['audio-hint'];

@@ -168,6 +168,10 @@
             <span class="set-name"><b>Vibrations de la manette</b><small>Vibrations dans les vibreurs, dérapages et chocs</small></span>
             <span class="set-ctrl"><i class="set-minus" data-delta="-1">‹</i><span class="set-value">Oui</span><i class="set-plus" data-delta="1">›</i></span>
           </div>
+          <div class="set-row" data-setting="gyro" data-type="choice" tabindex="-1">
+            <span class="set-name"><b>Gyroscope DualSense</b><small id="gyro-status">Désactivé</small></span>
+            <span class="set-ctrl"><i class="set-minus" data-delta="-1">‹</i><span class="set-value">Non</span><i class="set-plus" data-delta="1">›</i></span>
+          </div>
         </div>
         <div class="panel-foot">
           <button class="btn ghost" data-action="back" type="button">Retour</button>
@@ -187,6 +191,7 @@
           <div class="ctrl-col">
             <h3><span class="ico-pad"></span> MANETTE</h3>
             <div class="ctrl-row"><span class="keys"><kbd>Stick gauche</kbd></span><span>Diriger</span></div>
+            <div class="ctrl-row"><span class="keys"><kbd>Gyro</kbd></span><span>Incliner une manette DualSense à gauche ou à droite pour diriger (Chrome ou Edge, WebHID)</span></div>
             <div class="ctrl-row"><span class="keys"><kbd>RT</kbd></span><span>Accélérer</span></div>
             <div class="ctrl-row"><span class="keys"><kbd>LT</kbd></span><span>Freiner · marche arrière à l'arrêt</span></div>
             <div class="ctrl-row"><span class="keys"><kbd>A</kbd></span><span>Frein à main</span></div>
@@ -196,7 +201,7 @@
             <div class="ctrl-row"><span class="keys"><kbd>RB</kbd></span><span>Regarder derrière</span></div>
             <div class="ctrl-row"><span class="keys"><kbd>Start</kbd></span><span>Pause</span></div>
             <div class="ctrl-row"><span class="keys"><kbd>Croix</kbd></span><span>Naviguer dans les menus</span></div>
-            <p class="ctrl-note">La manette utilise la norme standard (Xbox, PlayStation, 8BitDo…). Les gâchettes analogiques dosent l'accélérateur et le frein. La vibration fonctionne si le navigateur la prend en charge.</p>
+            <p class="ctrl-note">La manette utilise la norme standard (Xbox, PlayStation, 8BitDo…). Les gâchettes analogiques dosent l'accélérateur et le frein. La vibration fonctionne si le navigateur la prend en charge. Le gyroscope DualSense (réglage « Gyroscope DualSense ») se connecte par WebHID dans Chrome ou Edge : cliquez sur la ligne pour autoriser la manette. La direction vient de l'accéléromètre : tenez la manette immobile au départ pour mesurer la position neutre, puis inclinez-la à gauche ou à droite pour tourner. Le recentrage se fait à la connexion, au départ de la course et quand la voiture est réinitialisée.</p>
           </div>
           <div class="ctrl-col">
             <h3><span class="ico-key"></span> CLAVIER</h3>
@@ -281,6 +286,7 @@
   </div>
 
   <script src="js/math.js"></script>
+  <script src="js/gyro.js"></script>
   <script src="js/track.js"></script>
   <script src="js/geometry.js"></script>
   <script src="js/input.js"></script>

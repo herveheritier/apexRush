@@ -43,6 +43,12 @@
       this.lastRumbleStrong = 0;
       this.lastRumbleWeak = 0;
       this.connectedListeners = [];
+      this.gyro = null;
+      this.gyroEnabled = false;
+      this.gyroStatus = 'off';
+      this.gyroError = '';
+      this.gyroListeners = [];
+      this._gyroGestureBound = false;
       this.actions = {};
       this.holdTime = {};
       this.nextRepeat = {};
@@ -57,6 +63,112 @@
     }
 
     onPadChange(fn) { this.connectedListeners.push(fn); }
+
+    // ---------------- Gyroscope DualSense (WebHID) ----------------
+    onGyroChange(fn) { this.gyroListeners.push(fn); }
+    _emitGyro() {
+      const name = (this.gyro && this.gyro.connected) ? this.gyro.name : '';
+      this.gyroListeners.forEach((fn) => { try { fn(this.gyroStatus, name, this.gyroError); } catch (err) { /* ignore */ } });
+    }
+    _setGyroStatus(status) {
+      if (this.gyroStatus === status) return;
+      this.gyroStatus = status;
+      if (status === 'connected' || status === 'off') this.gyroError = '';
+      this._emitGyro();
+    }
+
+    _ensureGyro() {
+      if (this.gyro) return this.gyro;
+      if (!AR.Gyro || !AR.Gyro.isSupported()) return null;
+      const gyro = new AR.Gyro.DualSenseGyro();
+      gyro.on('connect', () => {
+        this.gyroError = '';
+        if (this.gyroEnabled) gyro.recenter(60);
+        this._setGyroStatus('connected');
+      });
+      gyro.on('disconnect', () => {
+        this._emitGyro();
+        this._setGyroStatus(this.gyroEnabled ? 'waiting' : 'off');
+      });
+      this.gyro = gyro;
+      return gyro;
+    }
+
+    // Active ou coupe le pilotage au gyroscope.
+    // interactive : l'appel vient d'une action de l'utilisateur (clic, touche).
+    setGyro(on, interactive) {
+      this.gyroEnabled = !!on;
+      if (!this.gyroEnabled) {
+        if (this.gyro && this.gyro.connected) this.gyro.close();
+        this._setGyroStatus('off');
+        this._emitGyro();
+        return;
+      }
+      if (!AR.Gyro || !AR.Gyro.isSupported()) {
+        this._setGyroStatus('unsupported');
+        return;
+      }
+      this._ensureGyro();
+      const active = !!(interactive && navigator.userActivation && navigator.userActivation.isActive);
+      this._setGyroStatus('waiting');
+      this._openGrantedGyro().then((ok) => {
+        if (ok || !this.gyroEnabled) return;
+        if (active) this.requestGyro();
+        else if (interactive) this._armGyroGesture();
+      });
+    }
+
+    _openGrantedGyro() {
+      if (!AR.Gyro || !this.gyroEnabled) return Promise.resolve(false);
+      if (this.gyro && this.gyro.connected) return Promise.resolve(true);
+      return AR.Gyro.getGrantedDevices().then((devices) => {
+        if (!devices.length || !this.gyroEnabled) return false;
+        return this._openGyro(devices[0]);
+      }).catch(() => false);
+    }
+
+    _openGyro(device) {
+      const gyro = this._ensureGyro();
+      if (!gyro) return Promise.resolve(false);
+      return gyro.open(device).then(() => true).catch((err) => {
+        this.gyroError = err && err.message ? err.message : String(err);
+        this._setGyroStatus('error');
+        return false;
+      });
+    }
+
+    // Ouvre le sélecteur WebHID. À appeler depuis un geste utilisateur (clic, touche).
+    requestGyro() {
+      if (!AR.Gyro || !this.gyroEnabled) return Promise.resolve(false);
+      if (!AR.Gyro.isSupported()) { this._setGyroStatus('unsupported'); return Promise.resolve(false); }
+      return AR.Gyro.requestDevice().then((device) => {
+        if (!device) { this._setGyroStatus('waiting'); return false; }
+        return this._openGyro(device);
+      }).catch((err) => {
+        this.gyroError = err && err.message ? err.message : String(err);
+        if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) this._armGyroGesture();
+        else this._setGyroStatus('error');
+        return false;
+      });
+    }
+
+    // Sans geste utilisateur, le navigateur refuse la boîte de dialogue WebHID.
+    // On attend le prochain clic dans la page pour la présenter.
+    _armGyroGesture() {
+      this._setGyroStatus('need-click');
+      if (this._gyroGestureBound) return;
+      this._gyroGestureBound = true;
+      const retry = () => {
+        window.removeEventListener('pointerdown', retry, true);
+        this._gyroGestureBound = false;
+        if (this.gyroEnabled && this.gyroStatus === 'need-click') this.requestGyro();
+      };
+      window.addEventListener('pointerdown', retry, true);
+    }
+
+    recenterGyro(samples) {
+      if (this.gyro && this.gyro.connected) this.gyro.recenter(samples === undefined ? 60 : samples);
+    }
 
     _bind() {
       window.addEventListener('keydown', (e) => {
@@ -200,7 +312,8 @@
 
       // --- Entrées de pilotage ---
       const keySteer = (anyKey(KEYMAP.right) ? 1 : 0) - (anyKey(KEYMAP.left) ? 1 : 0);
-      let steer = padSteer;
+      const gyroSteer = (this.gyroEnabled && this.gyro && this.gyro.connected) ? this.gyro.steer : 0;
+      let steer = AR.M.clamp(padSteer + gyroSteer, -1, 1);
       if (Math.abs(steer) < 0.02) steer = keySteer;
       steer = AR.M.clamp(steer, -1, 1);
       const keyThrottle = anyKey(KEYMAP.throttle) ? 1 : 0;

@@ -51,6 +51,9 @@
       this.camMode = s.camera === 'hood' ? 'hood' : 'chase';
       this.input.onGesture = () => this._unlockAudio();
       this.input.onPadChange = (name) => { this.ui.setPad(name, true); };
+      this.input.onGyroChange((status, name, detail) => this.ui.setGyroStatus(status, name, detail));
+      this.input.setGyro(!!s.gyro, false);
+      this.ui.setGyroStatus(this.input.gyroStatus, '', '');
       const pad = this.input.detectPad();
       this.ui.setPad(pad ? this.input.padName : '', !!pad);
       this.resize();
@@ -100,6 +103,7 @@
       else if (key === 'quality') { this.renderer.setQuality(val); this.resize(); }
       else if (key === 'camera') { this.camMode = val === 'hood' ? 'hood' : 'chase'; this.camSnap = true; }
       else if (key === 'assists') { if (this.player) this.player.assists = !!val; }
+      else if (key === 'gyro') { this.input.setGyro(!!val, true); }
     }
 
     resize() {
@@ -181,6 +185,7 @@
       this.ui._hudCache = {};
       this.ui.setHudMessage('3', '');
       this.input._shiftUsed = false;
+      this.input.recenterGyro(60);
       this.input.stopRumble();
       this.camYaw = this.player.yaw;
       this.camSnap = true;
@@ -260,6 +265,7 @@
     resetPlayer() {
       if (this.state !== 'racing' || !this.player || this.player.finished) return;
       this.player.respawn(this.track);
+      this.input.recenterGyro(60);
       this.camSnap = true;
       this.camYaw = this.player.yaw;
       this.shake = 0;

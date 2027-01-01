@@ -40,6 +40,19 @@ Navigateur récent avec **WebGL2** et **Gamepad API** : Chrome, Edge, Firefox, C
 
 La manette vibre sur les vibreurs, les dérapages et les chocs lorsque le navigateur le permet (`dual-rumble`).
 
+## Pilotage au gyroscope (DualSense)
+
+Le jeu lit la manette DualSense (ou DualSense Edge) avec le code de [herveheritier/dualSenseGyro](https://github.com/herveheritier/dualSenseGyro), adapté en script classique dans `js/gyro.js` (WebHID, sans dépendance). Le braquage s'ajoute à celui du stick gauche.
+
+Comme dans [carambole](https://github.com/herveheritier/carambole), la direction vient de l'accéléromètre : c'est l'inclinaison gauche/droite de la manette par rapport à sa position neutre qui braque, pas l'intégration du gyroscope. La direction ne dérive donc pas.
+
+1. Ouvrez le jeu dans Chrome, Edge ou Opera, en HTTPS (GitHub Pages) ou sur `http://localhost`. WebHID ne marche pas en `file://`, ni dans Firefox ou Safari.
+2. Dans **Réglages**, activez **Gyroscope DualSense**. Au premier choix, le navigateur montre une boîte de dialogue : choisissez la manette et autorisez-la. Si le navigateur demande un clic, cliquez sur la ligne ou n'importe où dans la page.
+3. Au départ, tenez la manette immobile dans votre position de conduite : le jeu mesure la position neutre pendant un court instant. Inclinez ensuite la manette à gauche ou à droite pour tourner. Une inclinaison de 30° donne le braquage complet.
+4. Le recentrage (nouvelle mesure de la position neutre) se fait à la connexion, au départ de la course et quand la voiture est réinitialisée (LB / R).
+
+Sous Linux, WebHID a besoin d'un accès en lecture/écriture à `/dev/hidraw*`. Si le message « Connexion impossible » apparaît, installez la règle udev décrite dans le README de dualSenseGyro, puis rebranchez la manette. Sous Windows et macOS, aucune règle n'est nécessaire : fermez Steam ou DS4Windows si la manette ne s'ouvre pas.
+
 ## Contenu du jeu
 
 - **Circuit des Pins** : 2,66 km, 9 virages, ligne de course, vibreurs, bacs à sable, glissières, tribunes, stands, arbres et montagnes.
@@ -52,7 +65,7 @@ La manette vibre sur les vibreurs, les dérapages et les chocs lorsque le naviga
 
 ## Réglages disponibles
 
-Difficulté, nombre de tours, adversaires, boîte de vitesses, aides au pilotage, caméra (poursuite / capot), qualité graphique (basse / moyenne / haute), volumes général / musique / effets, vibrations.
+Difficulté, nombre de tours, adversaires, boîte de vitesses, aides au pilotage, caméra (poursuite / capot), qualité graphique (basse / moyenne / haute), volumes général / musique / effets, vibrations, gyroscope DualSense.
 
 ## Architecture
 
@@ -60,6 +73,7 @@ Difficulté, nombre de tours, adversaires, boîte de vitesses, aides au pilotage
 index.html          structure du jeu et des écrans
 css/style.css       interface, HUD, menus
 js/math.js          vecteurs, matrices 4x4, bruit procédural
+js/gyro.js          gyroscope DualSense par WebHID (adapté de dualSenseGyro)
 js/track.js         spline du circuit, ligne de course, profil de vitesse, grille
 js/geometry.js      génération des maillages du monde et des voitures
 js/input.js         manette (Gamepad API), clavier, navigation, vibrations
@@ -86,9 +100,10 @@ Tests réalisés dans Chromium headless avec rendu logiciel (SwiftShader), WebGL
 - chargement du menu sans erreur console, en `http://` comme en `file://` ;
 - course complète de 3 tours simulée avec un pilote automatique : 275 s, meilleurs tours ~1 min 30, écran de résultats et écarts cohérents ;
 - manette standard simulée : navigation dans les menus, réglages, départ avec Start, stick analogique, gâchettes RT/LT, frein à main, X/B, Y, LB, RB, Start, vibrations ;
+- gyroscope : sonde WebHID simulée (rapports USB, calibration, recentrage, biais) et tests Node de `js/gyro.js` ; réglage activé dans l'interface avec la sonde simulée, message quand WebHID est absent ;
 - pause, reprise, recommencer, réglages depuis la pause, retour au menu, boutons de résultats ;
 - audio : `AudioContext` en état `running`, musique générative active, gain moteur non nul ;
 - boucle temps réel (qualité basse) : départ, conduite, pause/reprise sans erreur.
 
-Non vérifié : une manette physique, une carte graphique réelle et les navigateurs Firefox / Safari.
+Non vérifié : une manette physique (dont le gyroscope réel), une carte graphique réelle et les navigateurs Firefox / Safari.
 Le rendu tête-à-tête avec les adversaires et l'équilibrage fin peuvent encore être ajustés par le joueur via la difficulté et les aides.
