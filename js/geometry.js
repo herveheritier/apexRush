@@ -497,9 +497,9 @@
       const conc = get('concrete'), build = get('building'), metal = get('metal'), dark = get('dark'), decal = get('decal');
       const pMid = track.sample(-42);
       const mainZ = pMid.z, cx = pMid.x, len = 134;
+      const zFront = mainZ - (bar + 5.0); // recul de 5 m derrière la glissière
       const palette = [[0.72, 0.14, 0.12], [0.93, 0.72, 0.16], [0.9, 0.9, 0.9], [0.14, 0.34, 0.66], [0.16, 0.52, 0.34], [0.12, 0.14, 0.18], [0.85, 0.42, 0.12]];
       const rnd = rng(4242);
-      const zFront = mainZ - (bar + 2.6);
       // mur de façade et gradins
       conc.box(cx, 0.8, zFront - 0.2, len + 1.5, 1.6, 0.4, [0.58, 0.58, 0.56]);
       for (let k = 0; k < 7; k++) {
@@ -544,8 +544,8 @@
     {
       const build = get('building'), dark = get('dark'), metal = get('metal'), glass = get('metal');
       const pMid = track.sample(-42);
-      const mainZ = pMid.z, cx = pMid.x + 8, len = 150;
-      const zc = mainZ + bar + 9.8;
+      const mainZ = pMid.z, cx = pMid.x + 12, len = 112; // plus court pour rester dans la ligne droite
+      const zc = mainZ + bar + 13.6; // façade à 8 m derrière la glissière
       build.box(cx, 3.1, zc, len, 6.2, 11, [0.70, 0.71, 0.72]);
       build.box(cx, 5.55, zc - 5.56, len - 4, 0.9, 0.1, [0.16, 0.19, 0.24]);
       metal.box(cx, 6.45, zc, len + 2.4, 0.24, 12.4, [0.34, 0.36, 0.4]);
@@ -572,6 +572,9 @@
       const b = get('tree');
       const rnd = rng(987123);
       const addTree = (x, z, sc) => {
+        // Pas d'arbre sur la piste, le dégagement ou trop près de la glissière
+        const near = track.nearest(x, z);
+        if (near.dist < bar + 2.25 * sc + 6) return;
         const trunk = [0.23, 0.155, 0.095];
         b.cylinder(x, z, 0, 2.1 * sc, 0.25 * sc, 0.17 * sc, 6, trunk, { capTop: false });
         const g0 = 0.20 + rnd() * 0.11, g1 = 0.31 + rnd() * 0.11, g2 = 0.10 + rnd() * 0.07;
